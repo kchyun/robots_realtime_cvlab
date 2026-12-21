@@ -24,7 +24,7 @@ CAN 이름은 udev(`/etc/udev/rules.d/90-can.rules`)가 붙이고, 어댑터를 
 ## 2. 설치 (최초 1회)
 
 ```bash
-git clone --recurse-submodules <레포 주소> robots_realtime_cvlab
+git clone --recurse-submodules https://github.com/kchyun/robots_realtime_cvlab.git
 cd robots_realtime_cvlab
 uv sync
 ```

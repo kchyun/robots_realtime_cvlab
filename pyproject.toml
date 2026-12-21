@@ -40,6 +40,10 @@ dependencies = [
     "mcap-protobuf-support>=0.5.4",
     "protobuf>=6.33.1",
     "openpi-client==0.1.2",
+    # CVLAB rig: required rather than the `realsense` extra, because every
+    # camera on this rig is a RealSense. With the extra, a plain `uv sync`
+    # uninstalls the driver and no camera node can start.
+    "pyrealsense2>=2.55",
 ]
 
 [project.scripts]

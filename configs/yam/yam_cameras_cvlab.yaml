@@ -1,0 +1,51 @@
+version: "1"
+
+# CVLAB rig: cameras only. No arms, no motors, nothing moves.
+#
+#   uv run rr-session configs/yam/yam_cameras_cvlab.yaml
+#   -> http://localhost:8080  live view of the three cameras
+#
+# Use it to check the cameras (serials, framing, frame rate) before a teleop
+# or policy session. [r] records the three streams like any other session.
+
+session:
+  save_root: recordings
+
+nodes:
+  # RealSense D405 x3, addressed by serial (see docs/cvlab.md).
+  # camera_left / camera_right are the wrist cameras (upstream naming; rr-replay
+  # looks for exactly these names).
+  - type: CameraNode
+    name: camera_top
+    driver: RealSenseCamera
+    device_id: "409122274072"
+    resolution: HD720
+    fps: 30
+
+  - type: CameraNode
+    name: camera_left
+    driver: RealSenseCamera
+    device_id: "409122271091"
+    resolution: HD720
+    fps: 30
+
+  - type: CameraNode
+    name: camera_right
+    driver: RealSenseCamera
+    device_id: "409122274500"
+    resolution: HD720
+    fps: 30
+
+  # Live viser monitor: camera panels only, no commands.
+  - type: ViserMonitorNode
+    name: viz
+    port: 8080
+    viz_freq: 20
+    preview_size: [480, 270]
+    # The rig is normally driven over SSH, so do not pop a browser on its own
+    # display. Forward the port instead: ssh -L 8080:localhost:8080 ...
+    auto_open_browser: false
+    image_topics:
+      top:   camera_top/rgb
+      left:  camera_left/rgb
+      right: camera_right/rgb

@@ -20,6 +20,9 @@ A research codebase for real-time robot teleoperation, data collection, and poli
 
 To build your own YAM active leader arms refer to: [lerobot_teleoperator_yamactiveleader](https://github.com/uynitsuj/lerobot_teleoperator_yamactiveleader)
 
+> **CVLAB rig:** this copy adds the configs for the CVLAB bimanual YAM server.
+> Start with [docs/cvlab.md](docs/cvlab.md) (Korean).
+
 ## Other Documentation
 [Architecture & recording format](docs/architecture.md) 
 

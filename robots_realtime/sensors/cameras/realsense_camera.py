@@ -139,6 +139,9 @@ class RealSenseCamera(CameraDriver):
                     cfg.enable_stream(rs.stream.depth, self._width, self._height, rs.format.z16, self.fps)
 
                 self._profile = pipe.start(cfg)
+                # CVLAB rig: give the sensor 1 s to start delivering frames, so
+                # the first read() does not time out and take the node down.
+                time.sleep(1.0)
                 self._pipeline = pipe
                 self._use_infrared = not has_color
                 return
@@ -274,7 +277,8 @@ class RealSenseCamera(CameraDriver):
     def read(self) -> CameraData:
         if self._pipeline is None:
             raise RuntimeError("RealSenseCamera.read() called after stop() or before open")
-        frames = self._pipeline.wait_for_frames(timeout_ms=1000)
+        # CVLAB rig: 5 s instead of 1 s, for the same reason.
+        frames = self._pipeline.wait_for_frames(timeout_ms=5000)
 
         color_frame = frames.get_infrared_frame() if self._use_infrared else frames.get_color_frame()
         if not color_frame:

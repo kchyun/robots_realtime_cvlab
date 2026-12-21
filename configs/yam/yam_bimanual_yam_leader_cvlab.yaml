@@ -1,0 +1,110 @@
+version: "1"
+
+# CVLAB rig: bimanual YAM teleop with YAM leader arms (teaching handles).
+#
+#   uv run rr-session configs/yam/yam_bimanual_yam_leader_cvlab.yaml
+#
+# Same node graph as yam_bimanual_yam_leader.yaml. Only the values that depend
+# on this rig differ:
+#   - robot_configs/yam/cvlab/*   CAN names, measured gripper limits
+#   - three RealSense D405 cameras, addressed by serial
+#   - followers run a fixed 200 Hz loop (poll_freq), like upstream's station configs
+#   - gripper parked open (0.98) at startup/shutdown, 5 s handoff ramp
+#   - bilateral (haptic) feedback off
+#
+# Recording is driven from the TUI: [r] start/stop, [d] discard.
+# Episodes go to <save_root>/<YYYYMMDD>/episode_<HHMMSS>_<id>/. Override the
+# root per user from the command line:
+#   uv run rr-session <this file> --save-root /mnt/hdd1/<name>/rr_recordings
+
+session:
+  save_root: recordings
+
+nodes:
+  # Left YAM Leader Arm (teaching handle)
+  - type: AgentNode
+    name: yam_leader_left
+    agent_class: robots_realtime.agents.teleoperation.yam_leader_agent:YamLeaderAgent
+    agent_kwargs:
+      robot_config: robot_configs/yam/cvlab/leader_left.yaml
+      robot_name: yam_left
+      include_gripper: true
+      enable_button_index: -1  # -1 disables button control, always enabled
+      bilateral_kp: 0.0  # Bilateral control stiffness (0.0-1.0). 0.0 = no haptic feedback.
+      warmup_steps: 5  # Number of steps to wait before enabling bilateral control
+      start_enabled: true  # Start enabled immediately
+    state_topics:
+      yam_left: yam_left/joint_state  # Subscribe to follower state for bilateral control
+    loop_mode: fixed_rate
+    poll_freq: 200
+
+  # Right YAM Leader Arm (teaching handle)
+  - type: AgentNode
+    name: yam_leader_right
+    agent_class: robots_realtime.agents.teleoperation.yam_leader_agent:YamLeaderAgent
+    agent_kwargs:
+      robot_config: robot_configs/yam/cvlab/leader_right.yaml
+      robot_name: yam_right
+      include_gripper: true
+      enable_button_index: -1  # -1 disables button control, always enabled
+      bilateral_kp: 0.0  # Bilateral control stiffness (0.0-1.0). 0.0 = no haptic feedback.
+      warmup_steps: 5  # Number of steps to wait before enabling bilateral control
+      start_enabled: true  # Start enabled immediately
+    state_topics:
+      yam_right: yam_right/joint_state  # Subscribe to follower state for bilateral control
+    loop_mode: fixed_rate
+    poll_freq: 200
+
+  # Left YAM Follower Arm
+  - type: RobotNode
+    name: yam_left
+    robot_config: robot_configs/yam/cvlab/left.yaml
+    cmd_topic: yam_leader_left/joint_pos
+    # Fixed 200 Hz loop, as in upstream's station configs (*_xdof_hq_us05.yaml).
+    # Without poll_freq the node runs subscriber-driven, which spins unthrottled
+    # and can stall the node; keep this line.
+    poll_freq: 200
+    # 7th value is the gripper in normalised command space: 0 = closed, 1 = open.
+    # Parked open (0.98) so the gripper motor never rests clamped against a stop.
+    startup_joint_pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.98]
+    startup_duration_s: 2.0
+    shutdown_joint_pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.98]
+    shutdown_duration_s: 2.0
+    # Blend from the startup pose to the leader's pose over 5 s (default 1.5 s).
+    ramp_duration_s: 5.0
+
+  # Right YAM Follower Arm
+  - type: RobotNode
+    name: yam_right
+    robot_config: robot_configs/yam/cvlab/right.yaml
+    cmd_topic: yam_leader_right/joint_pos
+    poll_freq: 200
+    startup_joint_pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.98]
+    startup_duration_s: 2.0
+    shutdown_joint_pos: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.98]
+    shutdown_duration_s: 2.0
+    ramp_duration_s: 5.0
+
+  # RealSense D405 x3, addressed by serial (see docs/cvlab.md).
+  # camera_left / camera_right are the wrist cameras (upstream naming; rr-replay
+  # looks for exactly these names).
+  - type: CameraNode
+    name: camera_top
+    driver: RealSenseCamera
+    device_id: "409122274072"
+    resolution: HD720
+    fps: 30
+
+  - type: CameraNode
+    name: camera_left
+    driver: RealSenseCamera
+    device_id: "409122271091"
+    resolution: HD720
+    fps: 30
+
+  - type: CameraNode
+    name: camera_right
+    driver: RealSenseCamera
+    device_id: "409122274500"
+    resolution: HD720
+    fps: 30
